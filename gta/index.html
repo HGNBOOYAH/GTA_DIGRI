@@ -1,0 +1,1672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>GTA_DIGRI</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;600;700&display=swap');
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:#000;overflow:hidden;font-family:'Rajdhani',sans-serif;color:#fff;touch-action:none;}
+  #mainMenu{position:fixed;inset:0;background:linear-gradient(135deg,#0a0a0a 0%,#1a0a00 50%,#000 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:100;}
+  #mainMenu .logo{font-family:'Orbitron',sans-serif;font-size:clamp(2rem,8vw,5rem);font-weight:900;color:#ff6600;text-shadow:0 0 40px #ff6600,0 0 80px #ff4400,0 4px 0 #800;letter-spacing:0.1em;margin-bottom:0.2em;animation:pulse 2s infinite;}
+  #mainMenu .sub{font-size:clamp(0.8rem,3vw,1.2rem);color:#ffaa44;letter-spacing:0.3em;margin-bottom:3rem;text-transform:uppercase;}
+  .menuBtn{width:min(320px,85vw);padding:1rem 2rem;margin:0.5rem;background:linear-gradient(135deg,#ff6600,#cc3300);border:2px solid #ff8800;border-radius:4px;color:#fff;font-family:'Orbitron',sans-serif;font-size:1rem;font-weight:700;cursor:pointer;letter-spacing:0.1em;transition:all 0.2s;text-transform:uppercase;}
+  .menuBtn:hover,.menuBtn:active{background:linear-gradient(135deg,#ff8800,#ff4400);transform:scale(1.05);box-shadow:0 0 20px #ff6600;}
+  @keyframes pulse{0%,100%{text-shadow:0 0 40px #ff6600,0 0 80px #ff4400;}50%{text-shadow:0 0 60px #ff9900,0 0 120px #ff6600,0 0 200px #ff4400;}}
+  #gameCanvas{position:fixed;inset:0;width:100%;height:100%;display:none;}
+  #hud{position:fixed;top:0;left:0;right:0;pointer-events:none;z-index:50;display:none;}
+  #hudTop{display:flex;justify-content:space-between;align-items:flex-start;padding:10px 15px;background:linear-gradient(180deg,rgba(0,0,0,0.8) 0%,transparent 100%);}
+  .hudBox{background:rgba(0,0,0,0.7);border:1px solid #ff6600;border-radius:4px;padding:6px 12px;min-width:100px;}
+  .hudLabel{font-size:0.65rem;color:#ff6600;letter-spacing:0.2em;text-transform:uppercase;}
+  .hudValue{font-family:'Orbitron',sans-serif;font-size:1.1rem;color:#fff;font-weight:700;}
+  #healthBar{width:150px;height:8px;background:#333;border-radius:4px;margin-top:4px;overflow:hidden;}
+  #healthFill{height:100%;background:linear-gradient(90deg,#ff0000,#ff6600);transition:width 0.3s;border-radius:4px;}
+  #armorBar{width:150px;height:6px;background:#333;border-radius:4px;margin-top:3px;overflow:hidden;}
+  #armorFill{height:100%;background:linear-gradient(90deg,#0088ff,#00ccff);transition:width 0.3s;border-radius:4px;}
+  #minimap{position:fixed;bottom:80px;right:15px;width:120px;height:120px;border:2px solid #ff6600;border-radius:50%;overflow:hidden;background:#111;z-index:50;}
+  #minimapCanvas{width:100%;height:100%;}
+  #mobileControls{position:fixed;bottom:0;left:0;right:0;height:180px;z-index:50;display:none;pointer-events:none;}
+  #joystickZone{position:absolute;bottom:20px;left:20px;width:130px;height:130px;pointer-events:all;}
+  #joystickBase{width:130px;height:130px;border-radius:50%;background:rgba(255,102,0,0.15);border:2px solid rgba(255,102,0,0.5);}
+  #joystickKnob{position:absolute;width:50px;height:50px;border-radius:50%;background:rgba(255,102,0,0.7);top:50%;left:50%;transform:translate(-50%,-50%);border:2px solid #ff6600;}
+  #actionBtns{position:absolute;bottom:20px;right:20px;display:grid;grid-template-columns:1fr 1fr;gap:8px;pointer-events:all;}
+  .aBtnWrap{display:flex;flex-direction:column;align-items:center;gap:2px;}
+  .aBtn{width:55px;height:55px;border-radius:50%;border:2px solid;font-family:'Orbitron',sans-serif;font-size:0.6rem;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:1px;-webkit-tap-highlight-color:transparent;}
+  .aBtn span.icon{font-size:1.2rem;line-height:1;}
+  .aBtn span.lbl{font-size:0.5rem;letter-spacing:0.1em;}
+  #btnShoot{background:rgba(255,0,0,0.3);border-color:#ff0000;color:#ff4444;}
+  #btnGrenade{background:rgba(255,165,0,0.3);border-color:#ff8800;color:#ffaa44;}
+  #btnEnter{background:rgba(0,200,100,0.3);border-color:#00cc66;color:#44ff88;}
+  #btnMission{background:rgba(100,100,255,0.3);border-color:#6666ff;color:#aaaaff;}
+  #notifications{position:fixed;top:80px;left:50%;transform:translateX(-50%);z-index:60;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;}
+  .notif{background:rgba(0,0,0,0.9);border:1px solid #ff6600;border-radius:4px;padding:8px 16px;font-size:0.9rem;color:#ffaa44;animation:notifIn 0.3s ease,notifOut 0.5s ease 2.5s forwards;white-space:nowrap;}
+  @keyframes notifIn{from{opacity:0;transform:translateY(-20px);}to{opacity:1;transform:translateY(0);}}
+  @keyframes notifOut{to{opacity:0;transform:translateY(-20px);}}
+  #shopModal{position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:70;display:none;align-items:center;justify-content:center;}
+  #shopContent{background:linear-gradient(135deg,#1a1a0a,#0a0a1a);border:2px solid #ff6600;border-radius:8px;padding:20px;min-width:min(350px,90vw);max-height:80vh;overflow-y:auto;}
+  #shopContent h2{font-family:'Orbitron',sans-serif;color:#ff6600;margin-bottom:15px;font-size:1.3rem;}
+  .shopItem{display:flex;justify-content:space-between;align-items:center;padding:10px;border:1px solid #333;border-radius:4px;margin-bottom:8px;background:rgba(255,255,255,0.03);}
+  .shopItem span{color:#ccc;font-size:0.95rem;}
+  .shopItem .price{color:#ffaa44;font-family:'Orbitron',sans-serif;font-size:0.85rem;}
+  .buyBtn{background:#ff6600;border:none;color:#fff;padding:6px 14px;border-radius:3px;cursor:pointer;font-family:'Orbitron',sans-serif;font-size:0.75rem;font-weight:700;}
+  .buyBtn:hover{background:#ff8800;}
+  #closeShop{background:#333;border:1px solid #666;color:#fff;padding:8px 20px;border-radius:4px;cursor:pointer;margin-top:10px;font-family:'Orbitron',sans-serif;font-size:0.8rem;}
+  #missionModal{position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:70;display:none;align-items:center;justify-content:center;}
+  #missionContent{background:linear-gradient(135deg,#0a1a0a,#1a0a00);border:2px solid #44ff88;border-radius:8px;padding:20px;min-width:min(350px,90vw);}
+  #missionContent h2{font-family:'Orbitron',sans-serif;color:#44ff88;margin-bottom:10px;}
+  .missionItem{padding:10px;border:1px solid #333;border-radius:4px;margin-bottom:8px;cursor:pointer;background:rgba(255,255,255,0.03);transition:background 0.2s;}
+  .missionItem:hover{background:rgba(68,255,136,0.1);}
+  .missionItem h3{color:#fff;font-size:1rem;}
+  .missionItem p{color:#888;font-size:0.8rem;margin-top:3px;}
+  .missionItem .reward{color:#ffaa44;font-size:0.8rem;margin-top:4px;}
+  #closeMission{background:#333;border:1px solid #666;color:#fff;padding:8px 20px;border-radius:4px;cursor:pointer;margin-top:10px;font-family:'Orbitron',sans-serif;font-size:0.8rem;}
+  #multiModal{position:fixed;inset:0;background:rgba(0,0,0,0.9);z-index:100;display:none;align-items:center;justify-content:center;flex-direction:column;}
+  #multiContent{background:linear-gradient(135deg,#0a0a1a,#1a0a0a);border:2px solid #ff6600;border-radius:8px;padding:25px;min-width:min(380px,90vw);text-align:center;}
+  #multiContent h2{font-family:'Orbitron',sans-serif;color:#ff6600;font-size:1.4rem;margin-bottom:5px;}
+  #multiContent p{color:#aaa;font-size:0.85rem;margin-bottom:15px;}
+  #roomCode{font-family:'Orbitron',sans-serif;font-size:2rem;color:#ffaa44;letter-spacing:0.3em;background:#111;padding:10px 20px;border-radius:4px;border:1px solid #444;margin:10px 0;}
+  #roomInput{width:100%;padding:10px;background:#111;border:1px solid #ff6600;border-radius:4px;color:#fff;font-family:'Orbitron',sans-serif;font-size:1.2rem;text-align:center;letter-spacing:0.2em;margin-bottom:10px;}
+  #playerNameInput{width:100%;padding:10px;background:#111;border:1px solid #666;border-radius:4px;color:#fff;font-family:'Rajdhani',sans-serif;font-size:1rem;text-align:center;margin-bottom:10px;}
+  #killFeed{position:fixed;top:80px;right:15px;z-index:55;display:flex;flex-direction:column;gap:4px;pointer-events:none;}
+  .killEntry{background:rgba(0,0,0,0.8);border-left:3px solid #ff0000;padding:4px 10px;font-size:0.8rem;color:#fff;animation:killIn 0.2s ease,killOut 0.5s ease 3.5s forwards;border-radius:0 3px 3px 0;}
+  @keyframes killIn{from{opacity:0;transform:translateX(20px);}to{opacity:1;transform:translateX(0);}}
+  @keyframes killOut{to{opacity:0;}}
+  #wantedStars{display:flex;gap:3px;margin-top:4px;}
+  .star{color:#333;font-size:1rem;}
+  .star.active{color:#ffcc00;}
+  #gameOver{position:fixed;inset:0;background:rgba(180,0,0,0.7);z-index:90;display:none;flex-direction:column;align-items:center;justify-content:center;}
+  #gameOver h1{font-family:'Orbitron',sans-serif;font-size:clamp(2rem,8vw,4rem);color:#fff;text-shadow:0 0 40px #ff0000;margin-bottom:1rem;}
+  #gameOver p{color:#ffaaaa;font-size:1.2rem;margin-bottom:2rem;}
+  .respawnBtn{background:#ff0000;border:2px solid #ff6666;color:#fff;padding:12px 30px;border-radius:4px;cursor:pointer;font-family:'Orbitron',sans-serif;font-size:1rem;font-weight:700;}
+  #mapLegend{position:fixed;bottom:210px;right:15px;background:rgba(0,0,0,0.7);border:1px solid #444;border-radius:4px;padding:8px;font-size:0.7rem;z-index:50;}
+  .legendItem{display:flex;align-items:center;gap:5px;margin-bottom:3px;}
+  .legendDot{width:10px;height:10px;border-radius:50%;}
+  canvas{image-rendering:pixelated;}
+  #loadingScreen{position:fixed;inset:0;background:#000;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+  #loadingScreen h1{font-family:'Orbitron',sans-serif;font-size:clamp(1.5rem,6vw,3rem);color:#ff6600;margin-bottom:1rem;}
+  #loadBar{width:min(400px,80vw);height:6px;background:#333;border-radius:3px;overflow:hidden;}
+  #loadFill{height:100%;background:linear-gradient(90deg,#ff6600,#ff0000);width:0;transition:width 0.3s;border-radius:3px;}
+  #loadText{color:#888;margin-top:10px;font-size:0.9rem;}
+  #topWeapon{display:flex;align-items:center;gap:8px;}
+  #weaponIcon{font-size:1.4rem;}
+  #ammoCount{font-size:0.85rem;color:#ffaa44;font-family:'Orbitron',sans-serif;}
+</style>
+</head>
+<body>
+
+<!-- Loading Screen -->
+<div id="loadingScreen">
+  <h1>GTA_DIGRI</h1>
+  <div id="loadBar"><div id="loadFill"></div></div>
+  <div id="loadText">Loading world...</div>
+</div>
+
+<!-- Main Menu -->
+<div id="mainMenu" style="display:none;">
+  <div class="logo">GTA_DIGRI</div>
+  <div class="sub">Digri Open World</div>
+  <button class="menuBtn" onclick="startGame('single')">🎮 Single Player</button>
+  <button class="menuBtn" onclick="openMultiMenu()">🌐 Multiplayer</button>
+  <button class="menuBtn" onclick="showControls()">📖 Controls</button>
+</div>
+
+<!-- Multiplayer Modal -->
+<div id="multiModal" style="display:none;">
+  <div id="multiContent">
+    <h2>🌐 MULTIPLAYER</h2>
+    <p>Real P2P multiplayer — share your room code!</p>
+    <input id="playerNameInput" placeholder="Your Name (e.g. DIGRI_BOSS)" maxlength="12">
+    <div style="display:flex;gap:10px;margin-bottom:10px;">
+      <button class="menuBtn" style="flex:1;padding:0.7rem;" onclick="hostGame()">🏠 HOST GAME</button>
+      <button class="menuBtn" style="flex:1;padding:0.7rem;" onclick="showJoinInput()">🔗 JOIN GAME</button>
+    </div>
+    <div id="hostSection" style="display:none;">
+      <p style="color:#aaa;font-size:0.8rem;">Your room code:</p>
+      <div id="roomCode">----</div>
+      <p style="color:#888;font-size:0.75rem;">Share this code. Waiting for players...</p>
+      <button class="menuBtn" style="width:100%;padding:0.7rem;background:#44aa44;" onclick="startHostGame()">▶ START GAME</button>
+    </div>
+    <div id="joinSection" style="display:none;">
+      <input id="roomInput" placeholder="ENTER CODE" maxlength="4">
+      <button class="menuBtn" style="width:100%;padding:0.7rem;" onclick="joinGame()">JOIN ROOM</button>
+    </div>
+    <button class="menuBtn" style="background:#333;border-color:#666;margin-top:5px;" onclick="closeMultiMenu()">← BACK</button>
+  </div>
+</div>
+
+<!-- Game Canvas -->
+<canvas id="gameCanvas"></canvas>
+
+<!-- HUD -->
+<div id="hud">
+  <div id="hudTop">
+    <div class="hudBox">
+      <div class="hudLabel">Health</div>
+      <div id="healthBar"><div id="healthFill" style="width:100%"></div></div>
+      <div class="hudLabel" style="margin-top:4px;">Armor</div>
+      <div id="armorBar"><div id="armorFill" style="width:0%"></div></div>
+    </div>
+    <div class="hudBox" style="text-align:center;">
+      <div class="hudLabel">GTA_DIGRI</div>
+      <div class="hudValue" id="hudMoney">$0</div>
+      <div id="wantedStars">
+        <span class="star" id="s1">★</span><span class="star" id="s2">★</span>
+        <span class="star" id="s3">★</span><span class="star" id="s4">★</span>
+        <span class="star" id="s5">★</span>
+      </div>
+    </div>
+    <div class="hudBox" style="text-align:right;">
+      <div id="topWeapon">
+        <span id="weaponIcon">🔫</span>
+        <div>
+          <div class="hudLabel" id="weaponName">Pistol</div>
+          <div id="ammoCount">30/90</div>
+        </div>
+      </div>
+      <div class="hudLabel" id="missionHud" style="color:#44ff88;margin-top:4px;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Minimap -->
+<div id="minimap"><canvas id="minimapCanvas"></canvas></div>
+
+<!-- Kill Feed -->
+<div id="killFeed"></div>
+
+<!-- Notifications -->
+<div id="notifications"></div>
+
+<!-- Map Legend -->
+<div id="mapLegend" style="display:none;">
+  <div class="legendItem"><div class="legendDot" style="background:#00ff88"></div><span>Player</span></div>
+  <div class="legendItem"><div class="legendDot" style="background:#ff4444"></div><span>Enemy NPC</span></div>
+  <div class="legendItem"><div class="legendDot" style="background:#4488ff"></div><span>Friendly NPC</span></div>
+  <div class="legendItem"><div class="legendDot" style="background:#ffaa44"></div><span>Shop</span></div>
+  <div class="legendItem"><div class="legendDot" style="background:#ff00ff"></div><span>Mission</span></div>
+</div>
+
+<!-- Mobile Controls -->
+<div id="mobileControls">
+  <div id="joystickZone">
+    <div id="joystickBase">
+      <div id="joystickKnob"></div>
+    </div>
+  </div>
+  <div id="actionBtns">
+    <div class="aBtnWrap">
+      <button class="aBtn" id="btnShoot" ontouchstart="mobileShoot(true)" ontouchend="mobileShoot(false)">
+        <span class="icon">🔫</span><span class="lbl">SHOOT</span>
+      </button>
+    </div>
+    <div class="aBtnWrap">
+      <button class="aBtn" id="btnGrenade" ontouchstart="throwGrenade()">
+        <span class="icon">💣</span><span class="lbl">GRENADE</span>
+      </button>
+    </div>
+    <div class="aBtnWrap">
+      <button class="aBtn" id="btnEnter" ontouchstart="interactNearby()">
+        <span class="icon">🏪</span><span class="lbl">ENTER</span>
+      </button>
+    </div>
+    <div class="aBtnWrap">
+      <button class="aBtn" id="btnMission" ontouchstart="openMissions()">
+        <span class="icon">🎯</span><span class="lbl">MISSION</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Shop Modal -->
+<div id="shopModal">
+  <div id="shopContent">
+    <h2 id="shopTitle">🍬 Hafiz Sweets</h2>
+    <div id="shopItems"></div>
+    <button id="closeShop" onclick="closeShop()">✕ CLOSE</button>
+  </div>
+</div>
+
+<!-- Mission Modal -->
+<div id="missionModal">
+  <div id="missionContent">
+    <h2>🎯 MISSIONS</h2>
+    <div id="missionList"></div>
+    <button id="closeMission" onclick="closeMissions()">✕ CLOSE</button>
+  </div>
+</div>
+
+<!-- Game Over -->
+<div id="gameOver">
+  <h1>WASTED</h1>
+  <p id="gameOverStats"></p>
+  <button class="respawnBtn" onclick="respawn()">🔄 RESPAWN</button>
+</div>
+
+<script>
+// ============================================================
+// GTA_DIGRI — Full Game Engine
+// ============================================================
+
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const mmCanvas = document.getElementById('minimapCanvas');
+const mmCtx = mmCanvas.getContext('2d');
+
+// --- Audio Engine ---
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+let audioCtx;
+function initAudio(){if(!audioCtx)audioCtx=new AudioCtx();}
+function playTone(freq,dur,type='square',vol=0.15,detune=0){
+  if(!audioCtx)return;
+  const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+  o.connect(g);g.connect(audioCtx.destination);
+  o.type=type;o.frequency.value=freq;o.detune.value=detune;
+  g.gain.setValueAtTime(vol,audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+dur);
+  o.start();o.stop(audioCtx.currentTime+dur);
+}
+function playShot(){initAudio();playTone(80,0.08,'sawtooth',0.2);playTone(200,0.05,'square',0.1,50);}
+function playExplosion(){initAudio();[80,60,40,30].forEach((f,i)=>setTimeout(()=>playTone(f,0.4,'sawtooth',0.3),i*40));}
+function playPickup(){initAudio();[400,600,800].forEach((f,i)=>setTimeout(()=>playTone(f,0.1,'sine',0.2),i*60));}
+function playHurt(){initAudio();playTone(150,0.2,'sawtooth',0.3,-200);}
+function playDeath(){initAudio();[300,200,100,50].forEach((f,i)=>setTimeout(()=>playTone(f,0.3,'sawtooth',0.25),i*100));}
+function playMissionStart(){initAudio();[261,329,392,523].forEach((f,i)=>setTimeout(()=>playTone(f,0.2,'sine',0.2),i*120));}
+function playBuy(){initAudio();[523,659].forEach((f,i)=>setTimeout(()=>playTone(f,0.15,'sine',0.2),i*100));}
+function playAmbient(){
+  if(!audioCtx)return;
+  // Ocean ambient
+  const bufSize=audioCtx.sampleRate*2;
+  const buf=audioCtx.createBuffer(1,bufSize,audioCtx.sampleRate);
+  const d=buf.getChannelData(0);
+  for(let i=0;i<bufSize;i++)d[i]=(Math.random()*2-1)*0.05;
+  const src=audioCtx.createBufferSource();
+  src.buffer=buf;src.loop=true;
+  const f=audioCtx.createBiquadFilter();f.type='lowpass';f.frequency.value=300;
+  src.connect(f);f.connect(audioCtx.destination);
+  src.start();
+}
+
+// --- World Constants ---
+const WORLD_W=3200, WORLD_H=3200;
+const TILE=40;
+
+// --- Game State ---
+let gs={
+  mode:'single',
+  running:false,
+  player:null,
+  npcs:[],
+  bullets:[],
+  grenades:[],
+  explosions:[],
+  pickups:[],
+  particles:[],
+  shops:[],
+  missions:[],
+  activeMission:null,
+  camera:{x:0,y:0},
+  keys:{},
+  mouse:{x:0,y:0,down:false},
+  mobileJoy:{x:0,y:0,active:false},
+  mobileShooting:false,
+  frameCount:0,
+  killCount:0,
+  multiPlayers:{},
+  myName:'PLAYER',
+  peer:null,
+  connections:[],
+  isHost:false,
+  roomCode:'',
+};
+
+// --- Player Template ---
+function makePlayer(x,y,name,isLocal=true){
+  return{
+    x,y,vx:0,vy:0,angle:0,
+    hp:100,maxHp:100,armor:0,maxArmor:100,
+    money:500,
+    weapons:[
+      {name:'Pistol',icon:'🔫',ammo:30,maxAmmo:30,reserve:90,damage:25,rate:300,range:400,lastShot:0},
+      {name:'SMG',icon:'🔫',ammo:0,maxAmmo:60,reserve:0,damage:15,rate:100,range:300,lastShot:0},
+      {name:'Shotgun',icon:'🔫',ammo:0,maxAmmo:8,reserve:0,damage:60,rate:800,range:180,lastShot:0},
+      {name:'Sniper',icon:'🎯',ammo:0,maxAmmo:10,reserve:0,damage:120,rate:1500,range:1200,lastShot:0},
+      {name:'Grenade',icon:'💣',count:3},
+    ],
+    curWeapon:0,
+    grenades:3,
+    wanted:0,wantedTimer:0,
+    isLocal,name,
+    dead:false,respawnTimer:0,
+    width:20,height:20,
+    color:isLocal?'#00ff88':'#4488ff',
+    kills:0,deaths:0,
+    spawnX:x,spawnY:y,
+    shootTimer:0,
+  };
+}
+
+// --- World Map Generation ---
+let worldMap=[];
+let roadNetwork=[];
+
+function generateWorld(){
+  worldMap=[];
+  // Tile types: 0=grass,1=road,2=building,3=water,4=sand,5=pavement
+  const cols=Math.ceil(WORLD_W/TILE), rows=Math.ceil(WORLD_H/TILE);
+
+  // Fill with grass
+  for(let r=0;r<rows;r++){
+    worldMap[r]=[];
+    for(let c=0;c<cols;c++) worldMap[r][c]=0;
+  }
+
+  // Sea — bottom strip
+  for(let r=rows-20;r<rows;r++)
+    for(let c=0;c<cols;c++) worldMap[r][c]=3;
+
+  // Beach sand before sea
+  for(let r=rows-25;r<rows-20;r++)
+    for(let c=0;c<cols;c++) worldMap[r][c]=4;
+
+  // Main roads (horizontal)
+  const hRoads=[15,30,45,55,65];
+  hRoads.forEach(r=>{
+    for(let c=0;c<cols;c++){worldMap[r][c]=1;worldMap[r+1][c]=1;}
+  });
+
+  // Main roads (vertical)
+  const vRoads=[15,30,45,60,72];
+  vRoads.forEach(c=>{
+    for(let r=0;r<rows-20;r++){worldMap[r][c]=1;worldMap[r][c+1]=1;}
+  });
+
+  // City blocks — buildings between roads
+  function fillBlock(r1,c1,r2,c2){
+    for(let r=r1+2;r<r2-2;r++)
+      for(let c=c1+2;c<c2-2;c++)
+        if(Math.random()<0.5) worldMap[r][c]=2;
+        else worldMap[r][c]=5;
+  }
+  for(let hi=0;hi<hRoads.length-1;hi++)
+    for(let vi=0;vi<vRoads.length-1;vi++)
+      fillBlock(hRoads[hi]+2,vRoads[vi]+2,hRoads[hi+1],vRoads[vi+1]);
+
+  // Park area
+  for(let r=35;r<44;r++) for(let c=48;c<58;c++) worldMap[r][c]=0;
+}
+
+// --- Shop Definitions ---
+function createShops(){
+  gs.shops=[
+    {
+      id:'hafiz',name:'Hafiz Sweets',icon:'🍬',x:620,y:580,w:60,h:50,
+      color:'#ff88cc',
+      items:[
+        {name:'Gulab Jamun (HP+25)',price:50,action:()=>{gs.player.hp=Math.min(gs.player.maxHp,gs.player.hp+25);}},
+        {name:'Barfi (HP+50)',price:100,action:()=>{gs.player.hp=Math.min(gs.player.maxHp,gs.player.hp+50);}},
+        {name:'Jalebi (Full HP)',price:200,action:()=>{gs.player.hp=gs.player.maxHp;}},
+        {name:'Energy Drink (Speed+)',price:80,action:()=>{gs.player.speedBoost=(gs.player.speedBoost||0)+300;}},
+      ]
+    },
+    {
+      id:'ujwa',name:'Ujwa Sweets',icon:'🍭',x:1200,y:900,w:60,h:50,
+      color:'#ffcc44',
+      items:[
+        {name:'Kheer (HP+30)',price:60,action:()=>{gs.player.hp=Math.min(gs.player.maxHp,gs.player.hp+30);}},
+        {name:'Halwa (HP+60)',price:120,action:()=>{gs.player.hp=Math.min(gs.player.maxHp,gs.player.hp+60);}},
+        {name:'Mithai Box (Armor+50)',price:250,action:()=>{gs.player.armor=Math.min(gs.player.maxArmor,gs.player.armor+50);}},
+        {name:'Royal Falooda (Full Heal)',price:350,action:()=>{gs.player.hp=gs.player.maxHp;gs.player.armor=gs.player.maxArmor;}},
+      ]
+    },
+    {
+      id:'hgn',name:'HGN Booyah General Store',icon:'🏪',x:900,y:1450,w:80,h:60,
+      color:'#44aaff',
+      items:[
+        {name:'Pistol Ammo (90)',price:80,action:()=>{gs.player.weapons[0].reserve+=90;}},
+        {name:'SMG Ammo (120)',price:150,action:()=>{gs.player.weapons[1].reserve+=120;if(!gs.player.weapons[1].ammo){gs.player.weapons[1].ammo=60;}}},
+        {name:'Shotgun Ammo (16)',price:120,action:()=>{gs.player.weapons[2].reserve+=16;if(!gs.player.weapons[2].ammo){gs.player.weapons[2].ammo=8;}}},
+        {name:'Grenade (x3)',price:200,action:()=>{gs.player.grenades+=3;}},
+        {name:'Body Armor',price:300,action:()=>{gs.player.armor=gs.player.maxArmor;}},
+      ]
+    },
+    {
+      id:'armory',name:'⚔ Black Market Armory',icon:'⚔️',x:1800,y:700,w:70,h:55,
+      color:'#664422',
+      items:[
+        {name:'SMG',price:800,action:()=>{gs.player.weapons[1].ammo=60;gs.player.weapons[1].reserve=180;}},
+        {name:'Shotgun',price:1200,action:()=>{gs.player.weapons[2].ammo=8;gs.player.weapons[2].reserve=24;}},
+        {name:'Sniper Rifle',price:2500,action:()=>{gs.player.weapons[3].ammo=10;gs.player.weapons[3].reserve=30;}},
+        {name:'Grenade x5',price:500,action:()=>{gs.player.grenades+=5;}},
+        {name:'Full Armor',price:400,action:()=>{gs.player.armor=gs.player.maxArmor;}},
+        {name:'Medkit',price:250,action:()=>{gs.player.hp=gs.player.maxHp;}},
+      ]
+    },
+  ];
+}
+
+// --- Mission Definitions ---
+function createMissions(){
+  gs.missions=[
+    {id:0,name:'The First Job',desc:'Eliminate 3 gang members near the docks.',reward:500,kills:3,killTarget:3,done:false,active:false,
+     markerX:800,markerY:2200,type:'kill',enemyCount:3},
+    {id:1,name:'Sweet Delivery',desc:'Collect sweets from Hafiz and deliver to the pier.',reward:300,done:false,active:false,
+     markerX:gs&&gs.shops?620:620,markerY:580,type:'delivery',stage:0},
+    {id:2,name:'Sea Smuggler',desc:'Eliminate 5 enemies near the sea.',reward:800,kills:0,killTarget:5,done:false,active:false,
+     markerX:1200,markerY:2900,type:'kill',enemyCount:5},
+    {id:3,name:'Store Robbery',desc:'Rob HGN Booyah store — take out guards.',reward:1200,kills:0,killTarget:4,done:false,active:false,
+     markerX:900,markerY:1450,type:'kill',enemyCount:4},
+    {id:4,name:'DIGRI BOSS',desc:'Defeat the top 10 gang leaders.',reward:5000,kills:0,killTarget:10,done:false,active:false,
+     markerX:2400,markerY:1600,type:'kill',enemyCount:10},
+  ];
+}
+
+// --- NPC Generation ---
+const NPC_TYPES=[
+  {type:'civilian',color:'#88ccff',hp:40,damage:0,speed:0.8,hostile:false,icon:'🧑',name:()=>['Ahmed','Bilal','Hassan','Fatima','Sara'][Math.floor(Math.random()*5)]},
+  {type:'gang',color:'#ff4444',hp:60,damage:20,speed:1.4,hostile:true,icon:'👊',name:()=>['Gang Boss','Thug','Shooter','Gangster'][Math.floor(Math.random()*4)]},
+  {type:'police',color:'#4466ff',hp:80,damage:25,speed:1.5,hostile:false,icon:'👮',name:()=>'Officer'},
+  {type:'vendor',color:'#ffcc44',hp:60,damage:0,speed:0,hostile:false,icon:'🛒',name:()=>['Vendor','Shopkeeper'][Math.floor(Math.random()*2)]},
+  {type:'guard',color:'#886600',hp:100,damage:30,speed:1.2,hostile:true,icon:'💂',name:()=>'Guard'},
+];
+
+function spawnNPCs(){
+  gs.npcs=[];
+  const spawnPoints=[
+    [600,600],[800,800],[1000,400],[1200,1200],[400,1400],
+    [1600,600],[1800,900],[500,2000],[2000,1200],[2400,800],
+    [700,1800],[2200,2000],[1400,1800],[1000,2200],[1800,2200],
+    [2600,600],[300,900],[1400,400],[2800,1400],[600,2400],
+    [1600,2400],[2000,2800],[800,2600],[2400,2400],[1200,2800],
+  ];
+  spawnPoints.forEach((sp,i)=>{
+    const t=NPC_TYPES[i%5];
+    gs.npcs.push({
+      x:sp[0],y:sp[1],
+      hp:t.hp,maxHp:t.hp,
+      type:t.type,color:t.color,hostile:t.hostile,
+      damage:t.damage,speed:t.speed,
+      name:t.name(),icon:t.icon,
+      angle:Math.random()*Math.PI*2,
+      state:'patrol',target:null,
+      patrolX:sp[0],patrolY:sp[1],
+      shootTimer:0,alertTimer:0,
+      dead:false,
+      width:18,height:18,
+      id:i,
+    });
+  });
+}
+
+// --- Spawn Pickups ---
+function spawnPickups(){
+  gs.pickups=[];
+  const types=['money','ammo','health','armor'];
+  for(let i=0;i<40;i++){
+    const t=types[Math.floor(Math.random()*types.length)];
+    gs.pickups.push({
+      x:100+Math.random()*(WORLD_W-200),
+      y:100+Math.random()*(WORLD_H-600),
+      type:t,
+      value:t==='money'?50+Math.floor(Math.random()*200):t==='health'?25:t==='ammo'?30:50,
+      alive:true,
+      pulse:Math.random()*Math.PI*2,
+    });
+  }
+}
+
+// --- Initialize Game ---
+function startGame(mode){
+  initAudio();
+  gs.mode=mode;
+  gs.running=true;
+  gs.frameCount=0;
+  gs.killCount=0;
+  gs.myName=document.getElementById('playerNameInput').value||'PLAYER_1';
+
+  generateWorld();
+  createShops();
+  createMissions();
+
+  gs.player=makePlayer(640,640,gs.myName,true);
+  spawnNPCs();
+  spawnPickups();
+
+  document.getElementById('mainMenu').style.display='none';
+  document.getElementById('multiModal').style.display='none';
+  canvas.style.display='block';
+  document.getElementById('hud').style.display='block';
+  document.getElementById('minimap').style.display='block';
+  document.getElementById('mapLegend').style.display='block';
+
+  resizeCanvas();
+
+  const isMobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||window.innerWidth<768;
+  if(isMobile) document.getElementById('mobileControls').style.display='block';
+
+  notify('🎮 Welcome to GTA_DIGRI!',3000);
+  notify('Drive around Digri city. Explore shops & missions!',4000);
+
+  setTimeout(()=>playAmbient(),1000);
+  requestAnimationFrame(gameLoop);
+}
+
+// --- Resize ---
+function resizeCanvas(){
+  canvas.width=window.innerWidth;
+  canvas.height=window.innerHeight;
+  mmCanvas.width=120;mmCanvas.height=120;
+}
+window.addEventListener('resize',resizeCanvas);
+
+// --- Input ---
+window.addEventListener('keydown',e=>{
+  gs.keys[e.code]=true;
+  if(e.code==='KeyE') interactNearby();
+  if(e.code==='KeyM') openMissions();
+  if(e.code==='KeyG') throwGrenade();
+  if(e.code==='Digit1') gs.player.curWeapon=0;
+  if(e.code==='Digit2') gs.player.curWeapon=1;
+  if(e.code==='Digit3') gs.player.curWeapon=2;
+  if(e.code==='Digit4') gs.player.curWeapon=3;
+  if(e.code==='Tab'){e.preventDefault();}
+  e.stopPropagation&&false;
+});
+window.addEventListener('keyup',e=>{gs.keys[e.code]=false;});
+
+canvas.addEventListener('mousemove',e=>{
+  const rect=canvas.getBoundingClientRect();
+  gs.mouse.x=e.clientX-rect.left;
+  gs.mouse.y=e.clientY-rect.top;
+});
+canvas.addEventListener('mousedown',e=>{gs.mouse.down=true;initAudio();});
+canvas.addEventListener('mouseup',e=>{gs.mouse.down=false;});
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
+
+// Mobile joystick
+(()=>{
+  const zone=document.getElementById('joystickZone');
+  const knob=document.getElementById('joystickKnob');
+  let startX,startY,jActive=false;
+  const maxDist=45;
+  function jStart(cx,cy){jActive=true;startX=cx;startY=cy;}
+  function jMove(cx,cy){
+    if(!jActive)return;
+    let dx=cx-startX,dy=cy-startY;
+    const d=Math.sqrt(dx*dx+dy*dy);
+    if(d>maxDist){dx=dx/d*maxDist;dy=dy/d*maxDist;}
+    knob.style.left=(50+dx/maxDist*35)+'%';
+    knob.style.top=(50+dy/maxDist*35)+'%';
+    knob.style.transform='translate(-50%,-50%)';
+    gs.mobileJoy={x:dx/maxDist,y:dy/maxDist,active:true};
+  }
+  function jEnd(){
+    jActive=false;
+    knob.style.left='50%';knob.style.top='50%';
+    gs.mobileJoy={x:0,y:0,active:false};
+  }
+  zone.addEventListener('touchstart',e=>{e.preventDefault();const t=e.touches[0];const r=zone.getBoundingClientRect();jStart(t.clientX-r.left,t.clientY-r.top);},{passive:false});
+  zone.addEventListener('touchmove',e=>{e.preventDefault();const t=e.touches[0];const r=zone.getBoundingClientRect();jMove(t.clientX-r.left,t.clientY-r.top);},{passive:false});
+  zone.addEventListener('touchend',jEnd);
+
+  // Aim by touching canvas
+  canvas.addEventListener('touchstart',e=>{
+    initAudio();
+    const t=e.touches[0];
+    gs.mouse.x=t.clientX;gs.mouse.y=t.clientY;
+  });
+  canvas.addEventListener('touchmove',e=>{
+    const t=e.touches[0];
+    gs.mouse.x=t.clientX;gs.mouse.y=t.clientY;
+  });
+})();
+
+function mobileShoot(v){gs.mobileShooting=v;}
+
+// --- Camera ---
+function updateCamera(){
+  const p=gs.player;
+  gs.camera.x=p.x-canvas.width/2;
+  gs.camera.y=p.y-canvas.height/2;
+  gs.camera.x=Math.max(0,Math.min(WORLD_W-canvas.width,gs.camera.x));
+  gs.camera.y=Math.max(0,Math.min(WORLD_H-canvas.height,gs.camera.y));
+}
+
+// --- World Rendering ---
+const TILE_COLORS={0:'#2d5a1b',1:'#555555',2:'#8b7355',3:'#1a6080',4:'#c8a96a',5:'#888888'};
+const TILE_ROAD_MARK='#666';
+const BUILDING_COLORS=['#8b7355','#7a6b5a','#9b8365','#6a5a4a','#7b6a5a'];
+
+function drawWorld(){
+  const camX=gs.camera.x,camY=gs.camera.y;
+  const startC=Math.max(0,Math.floor(camX/TILE));
+  const endC=Math.min(worldMap[0]?.length||0,Math.ceil((camX+canvas.width)/TILE)+1);
+  const startR=Math.max(0,Math.floor(camY/TILE));
+  const endR=Math.min(worldMap.length,Math.ceil((camY+canvas.height)/TILE)+1);
+
+  for(let r=startR;r<endR;r++){
+    for(let c=startC;c<endC;c++){
+      const t=worldMap[r]?.[c]??0;
+      const sx=c*TILE-camX,sy=r*TILE-camY;
+      ctx.fillStyle=TILE_COLORS[t]||TILE_COLORS[0];
+      ctx.fillRect(sx,sy,TILE,TILE);
+
+      // Details
+      if(t===2){
+        ctx.fillStyle=BUILDING_COLORS[(r*7+c*3)%BUILDING_COLORS.length];
+        ctx.fillRect(sx+3,sy+3,TILE-6,TILE-6);
+        // windows
+        ctx.fillStyle='rgba(200,230,255,0.4)';
+        for(let wy=8;wy<TILE-10;wy+=10)
+          for(let wx=8;wx<TILE-10;wx+=10)
+            ctx.fillRect(sx+wx,sy+wy,5,5);
+      }
+      if(t===1){
+        // Road markings
+        if(r%2===0&&c%3===1){ctx.fillStyle='rgba(255,255,255,0.3)';ctx.fillRect(sx+18,sy+2,4,TILE-4);}
+        if(c%2===0&&r%3===1){ctx.fillStyle='rgba(255,255,255,0.3)';ctx.fillRect(sx+2,sy+18,TILE-4,4);}
+      }
+      if(t===3){
+        // Water waves
+        ctx.fillStyle=`rgba(0,150,200,${0.3+Math.sin(gs.frameCount*0.02+c*0.5+r*0.3)*0.15})`;
+        ctx.fillRect(sx,sy,TILE,TILE);
+        if((r+c+Math.floor(gs.frameCount/30))%4===0){
+          ctx.strokeStyle='rgba(255,255,255,0.4)';ctx.lineWidth=1;
+          ctx.beginPath();ctx.moveTo(sx+5,sy+TILE/2);ctx.lineTo(sx+TILE-5,sy+TILE/2);ctx.stroke();
+        }
+      }
+      if(t===0&&Math.random()<0.001){
+        // Grass blades
+        ctx.strokeStyle='#3d7a2b';ctx.lineWidth=1;
+        ctx.beginPath();ctx.moveTo(sx+TILE/2,sy+TILE/2);ctx.lineTo(sx+TILE/2+3,sy+TILE/2-8);ctx.stroke();
+      }
+    }
+  }
+
+  // Shops
+  gs.shops.forEach(s=>{
+    const sx=s.x-camX,sy=s.y-camY;
+    if(sx<-100||sx>canvas.width+100||sy<-100||sy>canvas.height+100)return;
+    ctx.fillStyle=s.color;
+    ctx.fillRect(sx,sy,s.w,s.h);
+    ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.strokeRect(sx,sy,s.w,s.h);
+    ctx.fillStyle='#222';ctx.fillRect(sx+5,sy+5,s.w-10,15);
+    ctx.fillStyle='#fff';ctx.font='bold 9px Rajdhani';ctx.textAlign='center';
+    ctx.fillText(s.name.substring(0,18),sx+s.w/2,sy+15);
+    ctx.font='20px serif';ctx.textAlign='center';
+    ctx.fillText(s.icon,sx+s.w/2,sy+s.h-8);
+    // Proximity indicator
+    const dist=Math.hypot(gs.player.x-(s.x+s.w/2),gs.player.y-(s.y+s.h/2));
+    if(dist<120){
+      ctx.strokeStyle='#fff';ctx.lineWidth=1.5;
+      ctx.setLineDash([4,4]);ctx.strokeRect(sx-3,sy-3,s.w+6,s.h+6);ctx.setLineDash([]);
+      ctx.fillStyle='#fff';ctx.font='bold 11px Rajdhani';ctx.textAlign='center';
+      ctx.fillText('[E] ENTER',sx+s.w/2,sy-8);
+    }
+  });
+
+  // Mission markers
+  gs.missions.forEach(m=>{
+    if(m.done||!m.active)return;
+    const mx=m.markerX-camX,my=m.markerY-camY;
+    if(mx<-50||mx>canvas.width+50||my<-50||my>canvas.height+50)return;
+    const pulse=Math.sin(gs.frameCount*0.05)*5;
+    ctx.fillStyle='rgba(255,0,200,0.3)';
+    ctx.beginPath();ctx.arc(mx,my,20+pulse,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle='#ff00cc';ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(mx,my,15,0,Math.PI*2);ctx.stroke();
+    ctx.fillStyle='#ff00cc';ctx.font='bold 14px Orbitron';ctx.textAlign='center';
+    ctx.fillText('M',mx,my+5);
+  });
+}
+
+// --- Draw Entity ---
+function drawEntity(e,cx,cy){
+  const sx=e.x-cx,sy=e.y-cy;
+  if(sx<-60||sx>canvas.width+60||sy<-60||sy>canvas.height+60)return;
+  if(e.dead)return;
+
+  ctx.save();
+  ctx.translate(sx,sy);
+  ctx.rotate(e.angle);
+
+  // Body
+  ctx.fillStyle=e.color;
+  ctx.beginPath();ctx.ellipse(0,0,e.width/2,e.height/2,0,0,Math.PI*2);ctx.fill();
+
+  // Head direction indicator
+  ctx.fillStyle='rgba(255,255,255,0.6)';
+  ctx.beginPath();ctx.arc(e.width/3,0,4,0,Math.PI*2);ctx.fill();
+
+  // Weapon visual
+  ctx.fillStyle='#333';
+  ctx.fillRect(0,-2,e.width/2+5,4);
+
+  ctx.restore();
+
+  // HP bar
+  if(e.hp<e.maxHp){
+    const bw=30,bh=4;
+    const bx=sx-bw/2,by=sy-e.height/2-10;
+    ctx.fillStyle='#300';ctx.fillRect(bx,by,bw,bh);
+    ctx.fillStyle='#0f0';ctx.fillRect(bx,by,bw*(e.hp/e.maxHp),bh);
+  }
+
+  // Name tag
+  ctx.fillStyle='rgba(0,0,0,0.7)';
+  ctx.font='bold 10px Rajdhani';ctx.textAlign='center';
+  const nameText=e.name||'NPC';
+  const tw=ctx.measureText(nameText).width;
+  ctx.fillRect(sx-tw/2-3,sy-e.height/2-24,tw+6,14);
+  ctx.fillStyle='#fff';
+  ctx.fillText(nameText,sx,sy-e.height/2-13);
+}
+
+// --- Draw Player ---
+function drawPlayer(p,cx,cy,isLocal=true){
+  if(p.dead)return;
+  const sx=p.x-cx,sy=p.y-cy;
+
+  ctx.save();
+  ctx.translate(sx,sy);
+  ctx.rotate(p.angle);
+
+  // Shadow
+  ctx.fillStyle='rgba(0,0,0,0.3)';
+  ctx.beginPath();ctx.ellipse(3,3,12,8,0,0,Math.PI*2);ctx.fill();
+
+  // Body
+  const grad=ctx.createRadialGradient(-2,-2,2,0,0,12);
+  grad.addColorStop(0,isLocal?'#aaffcc':'#99ccff');
+  grad.addColorStop(1,isLocal?'#00aa44':'#2255cc');
+  ctx.fillStyle=grad;
+  ctx.beginPath();ctx.ellipse(0,0,11,10,0,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle=isLocal?'#00ff88':'#4488ff';ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.ellipse(0,0,11,10,0,0,Math.PI*2);ctx.stroke();
+
+  // Head
+  ctx.fillStyle=isLocal?'#ffddaa':'#ffbbaa';
+  ctx.beginPath();ctx.arc(4,0,6,0,Math.PI*2);ctx.fill();
+
+  // Weapon
+  const w=p.weapons[p.curWeapon];
+  ctx.fillStyle='#444';
+  ctx.fillRect(2,-2,18,4);
+  ctx.fillStyle='#222';
+  ctx.fillRect(16,-1.5,5,3);
+
+  ctx.restore();
+
+  // Name
+  ctx.fillStyle='rgba(0,0,0,0.75)';
+  ctx.font='bold 11px Orbitron';ctx.textAlign='center';
+  const ntw=ctx.measureText(p.name).width;
+  ctx.fillRect(sx-ntw/2-4,sy-24,ntw+8,15);
+  ctx.fillStyle=isLocal?'#00ff88':'#4488ff';
+  ctx.fillText(p.name,sx,sy-12);
+
+  // HP bar above
+  const bw=32,bh=4;
+  const bx=sx-bw/2,by=sy-32;
+  ctx.fillStyle='#300';ctx.fillRect(bx,by,bw,bh);
+  const hpRatio=p.hp/p.maxHp;
+  ctx.fillStyle=hpRatio>0.5?'#0f0':hpRatio>0.25?'#ff0':'#f00';
+  ctx.fillRect(bx,by,bw*hpRatio,bh);
+}
+
+// --- Bullets ---
+function drawBullets(cx,cy){
+  gs.bullets.forEach(b=>{
+    if(!b.alive)return;
+    const sx=b.x-cx,sy=b.y-cy;
+    ctx.save();
+    ctx.translate(sx,sy);ctx.rotate(b.angle);
+    const g=ctx.createLinearGradient(-b.length/2,0,b.length/2,0);
+    g.addColorStop(0,'transparent');
+    g.addColorStop(0.5,'#ffff88');
+    g.addColorStop(1,'#ffaa00');
+    ctx.fillStyle=g;
+    ctx.fillRect(-b.length/2,-1.5,b.length,3);
+    ctx.restore();
+  });
+}
+
+// --- Grenades & Explosions ---
+function drawGrenades(cx,cy){
+  gs.grenades.forEach(g=>{
+    const sx=g.x-cx,sy=g.y-cy;
+    ctx.save();
+    ctx.translate(sx,sy);
+    ctx.fillStyle='#446600';
+    ctx.beginPath();ctx.ellipse(0,0,7,7,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#88ff00';ctx.font='12px serif';ctx.textAlign='center';
+    ctx.fillText('💣',0,4);
+    ctx.restore();
+  });
+  gs.explosions.forEach(e=>{
+    if(e.alpha<=0)return;
+    const sx=e.x-cx,sy=e.y-cy;
+    const r=e.radius*(1-e.alpha);
+    ctx.save();
+    ctx.globalAlpha=e.alpha;
+    const eg=ctx.createRadialGradient(sx,sy,0,sx,sy,e.radius*1.2);
+    eg.addColorStop(0,'rgba(255,255,100,0.9)');
+    eg.addColorStop(0.3,'rgba(255,100,0,0.7)');
+    eg.addColorStop(0.6,'rgba(200,50,0,0.4)');
+    eg.addColorStop(1,'rgba(50,50,50,0)');
+    ctx.fillStyle=eg;
+    ctx.beginPath();ctx.arc(sx,sy,e.radius*1.2,0,Math.PI*2);ctx.fill();
+    // Shockwave ring
+    ctx.strokeStyle=`rgba(255,200,100,${e.alpha*0.5})`;
+    ctx.lineWidth=3;
+    ctx.beginPath();ctx.arc(sx,sy,r*1.5,0,Math.PI*2);ctx.stroke();
+    ctx.restore();
+  });
+}
+
+// --- Particles ---
+function drawParticles(cx,cy){
+  gs.particles.forEach(p=>{
+    if(p.alpha<=0)return;
+    const sx=p.x-cx,sy=p.y-cy;
+    ctx.save();
+    ctx.globalAlpha=p.alpha;
+    ctx.fillStyle=p.color;
+    ctx.beginPath();ctx.arc(sx,sy,p.size,0,Math.PI*2);ctx.fill();
+    ctx.restore();
+  });
+}
+
+// --- Pickups ---
+function drawPickups(cx,cy){
+  const icons={money:'💰',ammo:'🔫',health:'❤️',armor:'🛡️'};
+  gs.pickups.forEach(p=>{
+    if(!p.alive)return;
+    p.pulse+=0.05;
+    const sy2=Math.sin(p.pulse)*4;
+    const sx=p.x-cx,sy=p.y-cy+sy2;
+    if(sx<-30||sx>canvas.width+30||sy<-30||sy>canvas.height+30)return;
+    ctx.font='18px serif';ctx.textAlign='center';
+    ctx.fillText(icons[p.type]||'?',sx,sy);
+  });
+}
+
+// --- Seashore Effects ---
+function drawSeaDetails(cx,cy){
+  // Waves
+  for(let i=0;i<8;i++){
+    const wy=(WORLD_H-24*TILE)+(i*4*TILE)+Math.sin(gs.frameCount*0.03+i)*8;
+    const sy=wy-cy;
+    if(sy<-20||sy>canvas.height+20)continue;
+    ctx.strokeStyle=`rgba(255,255,255,${0.1+i*0.03})`;
+    ctx.lineWidth=2;
+    ctx.beginPath();
+    for(let x=0;x<canvas.width;x+=20){
+      const wx=x+cx;
+      const wh=Math.sin(wx*0.01+gs.frameCount*0.04+i)*6;
+      x===0?ctx.moveTo(x,sy+wh):ctx.lineTo(x,sy+wh);
+    }
+    ctx.stroke();
+  }
+}
+
+// --- HUD Update ---
+function updateHUD(){
+  const p=gs.player;
+  document.getElementById('healthFill').style.width=(p.hp/p.maxHp*100)+'%';
+  document.getElementById('armorFill').style.width=(p.armor/p.maxArmor*100)+'%';
+  document.getElementById('hudMoney').textContent='$'+p.money;
+  const w=p.weapons[p.curWeapon];
+  document.getElementById('weaponName').textContent=w.name;
+  document.getElementById('weaponIcon').textContent=w.icon||'🔫';
+  if(w.ammo!==undefined)
+    document.getElementById('ammoCount').textContent=w.ammo+'/'+w.reserve;
+  else document.getElementById('ammoCount').textContent='x'+p.grenades;
+
+  // Wanted stars
+  for(let i=1;i<=5;i++){
+    const el=document.getElementById('s'+i);
+    el.className='star'+(i<=p.wanted?' active':'');
+  }
+
+  // Mission hud
+  if(gs.activeMission){
+    const m=gs.activeMission;
+    document.getElementById('missionHud').textContent=
+      m.type==='kill'?`🎯 ${m.name}: ${m.kills||0}/${m.killTarget}`:`🎯 ${m.name}`;
+  } else document.getElementById('missionHud').textContent='';
+}
+
+// --- Minimap ---
+function drawMinimap(){
+  const mw=mmCanvas.width,mh=mmCanvas.height;
+  const scaleX=mw/WORLD_W,scaleY=mh/WORLD_H;
+  mmCtx.clearRect(0,0,mw,mh);
+  mmCtx.fillStyle='#111';mmCtx.fillRect(0,0,mw,mh);
+
+  // Simplified world
+  const tileW=Math.ceil(WORLD_W/TILE),tileH=Math.ceil(WORLD_H/TILE);
+  for(let r=0;r<tileH;r+=2){
+    for(let c=0;c<tileW;c+=2){
+      const t=worldMap[r]?.[c]??0;
+      mmCtx.fillStyle=t===1?'#666':t===2?'#886':t===3?'#1a8':t===4?'#ca8':t===0?'#264':'#555';
+      mmCtx.fillRect(c*scaleX*TILE,r*scaleY*TILE,TILE*scaleX*2+1,TILE*scaleY*2+1);
+    }
+  }
+
+  // Shops
+  gs.shops.forEach(s=>{
+    mmCtx.fillStyle='#ffaa44';
+    mmCtx.fillRect(s.x*scaleX-2,s.y*scaleY-2,4,4);
+  });
+
+  // NPCs
+  gs.npcs.forEach(n=>{
+    if(n.dead)return;
+    mmCtx.fillStyle=n.hostile?'#ff4444':'#4488ff';
+    mmCtx.fillRect(n.x*scaleX-1.5,n.y*scaleY-1.5,3,3);
+  });
+
+  // Multi players
+  Object.values(gs.multiPlayers).forEach(mp=>{
+    mmCtx.fillStyle='#aaaaff';
+    mmCtx.fillRect(mp.x*scaleX-2,mp.y*scaleY-2,4,4);
+  });
+
+  // Player
+  const p=gs.player;
+  mmCtx.fillStyle='#00ff88';
+  mmCtx.beginPath();
+  mmCtx.arc(p.x*scaleX,p.y*scaleY,3,0,Math.PI*2);
+  mmCtx.fill();
+
+  // Camera view rect
+  mmCtx.strokeStyle='rgba(255,255,255,0.3)';mmCtx.lineWidth=1;
+  mmCtx.strokeRect(gs.camera.x*scaleX,gs.camera.y*scaleY,canvas.width*scaleX,canvas.height*scaleY);
+}
+
+// --- Player Update ---
+const SPEED=3;
+function updatePlayer(dt){
+  const p=gs.player;
+  if(p.dead){
+    p.respawnTimer-=dt;
+    if(p.respawnTimer<=0) respawn();
+    return;
+  }
+
+  // Movement
+  let dx=0,dy=0;
+  if(gs.keys['KeyW']||gs.keys['ArrowUp']) dy=-1;
+  if(gs.keys['KeyS']||gs.keys['ArrowDown']) dy=1;
+  if(gs.keys['KeyA']||gs.keys['ArrowLeft']) dx=-1;
+  if(gs.keys['KeyD']||gs.keys['ArrowRight']) dx=1;
+
+  if(gs.mobileJoy.active){dx=gs.mobileJoy.x;dy=gs.mobileJoy.y;}
+
+  const spd=SPEED*(p.speedBoost>0?1.5:1);
+  if(p.speedBoost>0)p.speedBoost-=dt;
+
+  if(dx!==0||dy!==0){
+    const len=Math.sqrt(dx*dx+dy*dy);
+    p.vx=dx/len*spd;p.vy=dy/len*spd;
+  } else {p.vx*=0.85;p.vy*=0.85;}
+
+  p.x+=p.vx;p.y+=p.vy;
+  p.x=Math.max(20,Math.min(WORLD_W-20,p.x));
+  p.y=Math.max(20,Math.min(WORLD_H-20,p.y));
+
+  // Aim angle
+  const wx=gs.mouse.x+gs.camera.x,wy=gs.mouse.y+gs.camera.y;
+  p.angle=Math.atan2(wy-p.y,wx-p.x);
+
+  // Shooting
+  const now=Date.now();
+  const doShoot=gs.keys['Space']||gs.mouse.down||gs.mobileShooting;
+  if(doShoot){
+    const w=p.weapons[p.curWeapon];
+    if(w&&w.ammo>0&&now-w.lastShot>w.rate){
+      shoot(p,w);
+      w.ammo--;w.lastShot=now;
+      playShot();
+    } else if(w&&w.ammo===0&&w.reserve>0&&now-w.lastShot>w.rate+200){
+      // Reload
+      const need=w.maxAmmo-w.ammo;
+      const take=Math.min(need,w.reserve);
+      w.ammo+=take;w.reserve-=take;
+      w.lastShot=now+500;
+      notify('🔄 Reloading...');
+    }
+  }
+
+  // Weapon switch
+  if(gs.keys['KeyQ']){
+    p.curWeapon=(p.curWeapon+1)%4;
+    gs.keys['KeyQ']=false;
+  }
+
+  // Wanted decay
+  if(p.wantedTimer>0){p.wantedTimer-=dt;if(p.wantedTimer<=0&&p.wanted>0){p.wanted--;p.wantedTimer=8000;}}
+
+  // Pickup collection
+  gs.pickups.forEach(pu=>{
+    if(!pu.alive)return;
+    const dist=Math.hypot(p.x-pu.x,p.y-pu.y);
+    if(dist<25){
+      pu.alive=false;
+      playPickup();
+      if(pu.type==='money'){p.money+=pu.value;notify(`+$${pu.value}`);}
+      else if(pu.type==='health'){p.hp=Math.min(p.maxHp,p.hp+pu.value);notify(`❤️ +${pu.value} HP`);}
+      else if(pu.type==='armor'){p.armor=Math.min(p.maxArmor,p.armor+pu.value);notify(`🛡️ +${pu.value} Armor`);}
+      else if(pu.type==='ammo'){p.weapons[p.curWeapon].reserve+=pu.value;notify(`🔫 +${pu.value} Ammo`);}
+    }
+  });
+
+  // Mission progress check
+  checkMissions(p);
+}
+
+// --- Shoot ---
+function shoot(entity,weapon){
+  const count=weapon.name==='Shotgun'?5:1;
+  for(let i=0;i<count;i++){
+    const spread=(weapon.name==='Shotgun'?0.3:0.04)*(Math.random()-0.5)*2;
+    gs.bullets.push({
+      x:entity.x,y:entity.y,
+      vx:Math.cos(entity.angle+spread)*14,
+      vy:Math.sin(entity.angle+spread)*14,
+      angle:entity.angle+spread,
+      length:weapon.name==='Sniper'?30:12,
+      damage:weapon.damage,
+      range:weapon.range,
+      traveled:0,
+      alive:true,
+      owner:entity,
+    });
+  }
+  // Muzzle flash particles
+  spawnParticles(entity.x+Math.cos(entity.angle)*20,entity.y+Math.sin(entity.angle)*20,
+    5,'#ffff88',0.3,3);
+}
+
+// --- NPC AI ---
+function updateNPCs(dt){
+  const p=gs.player;
+  gs.npcs.forEach(npc=>{
+    if(npc.dead)return;
+    const dist=Math.hypot(p.x-npc.x,p.y-npc.y);
+    const DETECT=280, ATTACK=220, CHASE=350;
+
+    if(npc.hostile||(p.wanted>=2&&npc.type==='police')){
+      // Patrol or chase
+      if(dist<DETECT){
+        npc.state='chase';npc.alertTimer=3000;
+      } else if(npc.alertTimer>0){
+        npc.alertTimer-=dt;
+      } else {
+        npc.state='patrol';
+      }
+
+      if(npc.state==='chase'||npc.alertTimer>0){
+        const ang=Math.atan2(p.y-npc.y,p.x-npc.x);
+        npc.angle=ang;
+        if(dist>50){
+          npc.x+=Math.cos(ang)*npc.speed;
+          npc.y+=Math.sin(ang)*npc.speed;
+        }
+        // Shoot at player
+        if(dist<ATTACK){
+          npc.shootTimer-=dt;
+          if(npc.shootTimer<=0){
+            npc.shootTimer=1200+Math.random()*800;
+            const ang2=Math.atan2(p.y-npc.y,p.x-npc.x)+(Math.random()-0.5)*0.3;
+            gs.bullets.push({
+              x:npc.x,y:npc.y,vx:Math.cos(ang2)*10,vy:Math.sin(ang2)*10,
+              angle:ang2,length:10,damage:npc.damage,range:280,traveled:0,alive:true,owner:npc,
+            });
+          }
+        }
+      } else {
+        // Patrol wander
+        if(Math.random()<0.01) npc.angle+=((Math.random()-0.5)*0.5);
+        npc.x+=Math.cos(npc.angle)*npc.speed*0.5;
+        npc.y+=Math.sin(npc.angle)*npc.speed*0.5;
+        npc.x=Math.max(20,Math.min(WORLD_W-20,npc.x));
+        npc.y=Math.max(20,Math.min(WORLD_H-20,npc.y));
+      }
+    } else {
+      // Civilians wander
+      if(Math.random()<0.005) npc.angle+=(Math.random()-0.5)*1.5;
+      npc.x+=Math.cos(npc.angle)*npc.speed*0.3;
+      npc.y+=Math.sin(npc.angle)*npc.speed*0.3;
+      npc.x=Math.max(20,Math.min(WORLD_W-20,npc.x));
+      npc.y=Math.max(20,Math.min(WORLD_H-20,npc.y));
+    }
+  });
+}
+
+// --- Update Bullets ---
+function updateBullets(){
+  gs.bullets.forEach(b=>{
+    if(!b.alive)return;
+    b.x+=b.vx;b.y+=b.vy;
+    b.traveled+=Math.hypot(b.vx,b.vy);
+    if(b.traveled>b.range||b.x<0||b.x>WORLD_W||b.y<0||b.y>WORLD_H){b.alive=false;return;}
+
+    // Hit NPCs
+    gs.npcs.forEach(npc=>{
+      if(!npc.dead&&b.owner!==npc&&Math.hypot(b.x-npc.x,b.y-npc.y)<14){
+        b.alive=false;
+        hitEntity(npc,b.damage,b.owner===gs.player);
+      }
+    });
+
+    // Hit player
+    if(b.owner!==gs.player&&!gs.player.dead&&Math.hypot(b.x-gs.player.x,b.y-gs.player.y)<14){
+      b.alive=false;
+      damagePlayer(b.damage);
+    }
+
+    // Hit multi players
+    Object.values(gs.multiPlayers).forEach(mp=>{
+      if(b.owner===gs.player&&Math.hypot(b.x-mp.x,b.y-mp.y)<14){
+        b.alive=false;
+        // In real multi: send hit event
+      }
+    });
+  });
+  gs.bullets=gs.bullets.filter(b=>b.alive);
+}
+
+function hitEntity(e,dmg,byPlayer){
+  e.hp-=dmg;
+  spawnParticles(e.x,e.y,8,'#ff4444',0.5,4);
+  if(e.hp<=0&&!e.dead){
+    e.dead=true;
+    spawnParticles(e.x,e.y,20,'#ff2222',0.8,6);
+    if(byPlayer){
+      gs.killCount++;
+      gs.player.kills++;
+      const reward=e.type==='gang'?100:e.type==='guard'?150:50;
+      gs.player.money+=reward;
+      notify(`💀 ${e.name} eliminated! +$${reward}`);
+      addKillFeed(`You killed ${e.name}`);
+      if(gs.activeMission?.type==='kill'){
+        gs.activeMission.kills=(gs.activeMission.kills||0)+1;
+        if(gs.activeMission.kills>=gs.activeMission.killTarget){
+          completeMission();
+        }
+      }
+    }
+    if(e.type==='civilian'){
+      gs.player.wanted=Math.min(5,gs.player.wanted+1);
+      gs.player.wantedTimer=15000;
+      notify('⭐ Wanted level increased!');
+    }
+    // Respawn NPC
+    setTimeout(()=>{
+      e.dead=false;e.hp=e.maxHp;
+      e.x=e.patrolX+(Math.random()-0.5)*400;
+      e.y=e.patrolY+(Math.random()-0.5)*400;
+      e.state='patrol';
+    },12000);
+  }
+}
+
+function damagePlayer(dmg){
+  const p=gs.player;
+  // Armor absorbs
+  if(p.armor>0){
+    const absorbed=Math.min(p.armor,dmg*0.6);
+    p.armor-=absorbed;dmg-=absorbed;
+  }
+  p.hp-=dmg;
+  playHurt();
+  spawnParticles(p.x,p.y,10,'#ff2222',0.6,5);
+  if(p.hp<=0){killPlayer();}
+}
+
+function killPlayer(){
+  const p=gs.player;
+  p.hp=0;p.dead=true;p.deaths++;
+  playDeath();
+  spawnParticles(p.x,p.y,40,'#ff0000',1,8);
+  const gOver=document.getElementById('gameOver');
+  document.getElementById('gameOverStats').textContent=
+    `Kills: ${p.kills} | Deaths: ${p.deaths} | Money: $${p.money}`;
+  gOver.style.display='flex';
+  p.respawnTimer=5000;
+}
+
+function respawn(){
+  const p=gs.player;
+  p.hp=p.maxHp;p.dead=false;
+  p.x=p.spawnX;p.y=p.spawnY;
+  p.wanted=Math.max(0,p.wanted-1);
+  document.getElementById('gameOver').style.display='none';
+  notify('🔄 Respawned!');
+}
+
+// --- Grenades ---
+function throwGrenade(){
+  if(!gs.player||gs.player.dead||gs.player.grenades<=0)return;
+  gs.player.grenades--;
+  const p=gs.player;
+  const angle=p.angle;
+  gs.grenades.push({
+    x:p.x,y:p.y,
+    vx:Math.cos(angle)*7,vy:Math.sin(angle)*7,
+    fuse:2500,
+    exploded:false,
+  });
+  notify('💣 Grenade thrown!');
+}
+
+function updateGrenades(dt){
+  gs.grenades.forEach((g,i)=>{
+    if(g.exploded)return;
+    g.x+=g.vx;g.y+=g.vy;
+    g.vx*=0.96;g.vy*=0.96;
+    g.fuse-=dt;
+    if(g.fuse<=0){
+      g.exploded=true;
+      explode(g.x,g.y,180,80);
+      playExplosion();
+    }
+  });
+  gs.grenades=gs.grenades.filter(g=>!g.exploded);
+}
+
+function explode(x,y,radius,damage){
+  gs.explosions.push({x,y,radius,alpha:1});
+  spawnParticles(x,y,50,'#ff8800',1,8);
+  spawnParticles(x,y,30,'#ffff00',0.8,5);
+
+  // Damage everything nearby
+  gs.npcs.forEach(n=>{
+    if(n.dead)return;
+    const d=Math.hypot(n.x-x,n.y-y);
+    if(d<radius){hitEntity(n,damage*(1-d/radius),true);}
+  });
+  const pd=Math.hypot(gs.player.x-x,gs.player.y-y);
+  if(pd<radius) damagePlayer(damage*(1-pd/radius)*0.5);
+}
+
+function updateExplosions(dt){
+  gs.explosions.forEach(e=>e.alpha=Math.max(0,e.alpha-0.04));
+  gs.explosions=gs.explosions.filter(e=>e.alpha>0);
+}
+
+// --- Particles ---
+function spawnParticles(x,y,count,color,alpha,size){
+  for(let i=0;i<count;i++){
+    const ang=Math.random()*Math.PI*2,spd=Math.random()*5+1;
+    gs.particles.push({
+      x,y,vx:Math.cos(ang)*spd,vy:Math.sin(ang)*spd,
+      color,alpha,size:size+Math.random()*2,life:alpha,
+    });
+  }
+}
+
+function updateParticles(dt){
+  gs.particles.forEach(p=>{
+    p.x+=p.vx;p.y+=p.vy;
+    p.vx*=0.9;p.vy*=0.9;
+    p.alpha-=0.03;
+  });
+  gs.particles=gs.particles.filter(p=>p.alpha>0);
+}
+
+// --- Shops ---
+function interactNearby(){
+  const p=gs.player;
+  let nearest=null,nearDist=120;
+  gs.shops.forEach(s=>{
+    const d=Math.hypot(p.x-(s.x+s.w/2),p.y-(s.y+s.h/2));
+    if(d<nearDist){nearDist=d;nearest=s;}
+  });
+  if(nearest) openShop(nearest);
+  else notify('Nothing nearby. Walk up to a shop!');
+}
+
+let currentShop=null;
+function openShop(shop){
+  currentShop=shop;
+  document.getElementById('shopTitle').textContent=shop.icon+' '+shop.name;
+  const list=document.getElementById('shopItems');
+  list.innerHTML='';
+  shop.items.forEach((item,i)=>{
+    const div=document.createElement('div');div.className='shopItem';
+    div.innerHTML=`<span>${item.name}</span><span class="price">$${item.price}</span><button class="buyBtn" onclick="buyItem(${i})">BUY</button>`;
+    list.appendChild(div);
+  });
+  document.getElementById('shopModal').style.display='flex';
+}
+function buyItem(idx){
+  const item=currentShop.items[idx];
+  if(gs.player.money<item.price){notify('❌ Not enough money!');return;}
+  gs.player.money-=item.price;
+  item.action();
+  playBuy();
+  notify(`✅ Bought: ${item.name}`);
+}
+function closeShop(){document.getElementById('shopModal').style.display='none';}
+
+// --- Missions ---
+function openMissions(){
+  const list=document.getElementById('missionList');
+  list.innerHTML='';
+  gs.missions.forEach((m,i)=>{
+    const div=document.createElement('div');div.className='missionItem';
+    const status=m.done?'✅ DONE':m.active?'🟡 ACTIVE':'🔵 AVAILABLE';
+    div.innerHTML=`<h3>${m.name} <span style="font-size:0.75rem;color:#888">${status}</span></h3>
+      <p>${m.desc}</p><div class="reward">💰 Reward: $${m.reward}</div>`;
+    if(!m.done&&!m.active) div.onclick=()=>{activateMission(i);closeMissions();};
+    list.appendChild(div);
+  });
+  document.getElementById('missionModal').style.display='flex';
+}
+function closeMissions(){document.getElementById('missionModal').style.display='none';}
+function activateMission(idx){
+  if(gs.activeMission){notify('⚠️ Finish current mission first!');return;}
+  gs.missions[idx].active=true;
+  gs.activeMission=gs.missions[idx];
+  playMissionStart();
+  notify(`🎯 Mission started: ${gs.activeMission.name}`);
+}
+function completeMission(){
+  const m=gs.activeMission;
+  m.done=true;m.active=false;
+  gs.player.money+=m.reward;
+  gs.activeMission=null;
+  playMissionStart();
+  notify(`🏆 Mission Complete: ${m.name}! +$${m.reward}`,5000);
+  addKillFeed(`Mission Complete: ${m.name}`);
+  spawnParticles(gs.player.x,gs.player.y,50,'#ffff00',1,6);
+}
+function checkMissions(p){
+  if(!gs.activeMission)return;
+  const m=gs.activeMission;
+  if(m.type==='delivery'){
+    if(m.stage===0){
+      const s=gs.shops.find(sh=>sh.id==='hafiz');
+      if(s&&Math.hypot(p.x-(s.x+30),p.y-(s.y+25))<80){
+        m.stage=1;notify('📦 Sweets collected! Go to the pier!');
+      }
+    } else if(m.stage===1){
+      const dist=Math.hypot(p.x-1400,p.y-2700);
+      if(dist<80){completeMission();}
+    }
+  }
+}
+
+// --- Notifications ---
+function notify(msg,dur=2500){
+  const n=document.getElementById('notifications');
+  const d=document.createElement('div');d.className='notif';d.textContent=msg;
+  n.appendChild(d);
+  setTimeout(()=>d.remove(),dur+500);
+}
+
+function addKillFeed(msg){
+  const kf=document.getElementById('killFeed');
+  const d=document.createElement('div');d.className='killEntry';d.textContent=msg;
+  kf.appendChild(d);
+  setTimeout(()=>d.remove(),4000);
+  while(kf.children.length>5)kf.removeChild(kf.firstChild);
+}
+
+// --- Controls Info ---
+function showControls(){
+  notify('WASD/Arrow = Move',4000);
+  notify('Mouse/Touch = Aim',4000);
+  setTimeout(()=>notify('Space/Click = Shoot',4000),500);
+  setTimeout(()=>notify('E = Enter Shop | G = Grenade',4000),1000);
+  setTimeout(()=>notify('M = Missions | Q = Swap Weapon',4000),1500);
+  setTimeout(()=>notify('1/2/3/4 = Switch Weapon',4000),2000);
+}
+
+// ============================================================
+// MULTIPLAYER (P2P via PeerJS CDN)
+// ============================================================
+let peerJS_loaded=false;
+function loadPeerJS(cb){
+  if(peerJS_loaded){cb();return;}
+  const s=document.createElement('script');
+  s.src='https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.4.7/peerjs.min.js';
+  s.onload=()=>{peerJS_loaded=true;cb();};
+  s.onerror=()=>notify('⚠️ Multiplayer lib failed. Try single player.',5000);
+  document.head.appendChild(s);
+}
+
+function openMultiMenu(){
+  document.getElementById('mainMenu').style.display='none';
+  document.getElementById('multiModal').style.display='flex';
+}
+function closeMultiMenu(){
+  document.getElementById('multiModal').style.display='none';
+  document.getElementById('mainMenu').style.display='flex';
+}
+function showJoinInput(){
+  document.getElementById('hostSection').style.display='none';
+  document.getElementById('joinSection').style.display='block';
+}
+
+function genCode(){
+  return Math.random().toString(36).substring(2,6).toUpperCase();
+}
+
+function hostGame(){
+  loadPeerJS(()=>{
+    try{
+      gs.roomCode=genCode();
+      gs.isHost=true;
+      gs.myName=document.getElementById('playerNameInput').value||'HOST';
+      const peer=new Peer('GTADIGRI_'+gs.roomCode);
+      gs.peer=peer;
+      document.getElementById('roomCode').textContent=gs.roomCode;
+      document.getElementById('hostSection').style.display='block';
+      document.getElementById('joinSection').style.display='none';
+      peer.on('connection',conn=>{
+        gs.connections.push(conn);
+        conn.on('data',data=>handleMultiData(data,conn));
+        conn.on('open',()=>{
+          notify(`🎮 Player joined! Code: ${gs.roomCode}`);
+          conn.send({type:'welcome',roomCode:gs.roomCode});
+        });
+      });
+      peer.on('error',e=>notify('⚠️ Peer error: '+e.type));
+    }catch(e){notify('⚠️ Multiplayer unavailable. Play single player!');}
+  });
+}
+
+function startHostGame(){
+  document.getElementById('multiModal').style.display='none';
+  startGame('multi');
+  notify('🌐 Hosting multiplayer game!');
+  // Broadcast start
+  gs.connections.forEach(c=>{try{c.send({type:'gameStart'});}catch(e){}});
+}
+
+function joinGame(){
+  const code=document.getElementById('roomInput').value.toUpperCase().trim();
+  if(code.length!==4){notify('Enter a 4-digit room code!');return;}
+  loadPeerJS(()=>{
+    try{
+      gs.myName=document.getElementById('playerNameInput').value||'PLAYER_'+Math.floor(Math.random()*999);
+      const peer=new Peer();
+      gs.peer=peer;
+      peer.on('open',()=>{
+        const conn=peer.connect('GTADIGRI_'+code);
+        gs.connections.push(conn);
+        conn.on('open',()=>{
+          notify('✅ Connected to host!');
+          conn.send({type:'join',name:gs.myName});
+        });
+        conn.on('data',data=>handleMultiData(data,conn));
+        conn.on('error',e=>notify('⚠️ Connection error.'));
+      });
+      peer.on('error',e=>notify('⚠️ Cannot connect. Check code!'));
+    }catch(e){notify('⚠️ Multiplayer unavailable.');}
+  });
+}
+
+function handleMultiData(data,conn){
+  if(data.type==='gameStart'){
+    document.getElementById('multiModal').style.display='none';
+    startGame('multi');
+    notify('🌐 Game started by host!');
+  }
+  if(data.type==='playerState'){
+    gs.multiPlayers[data.id]={...data,lastUpdate:Date.now()};
+  }
+  if(data.type==='bullet'){
+    gs.bullets.push({...data.bullet,owner:'remote',alive:true});
+  }
+  if(data.type==='grenade'){
+    gs.grenades.push(data.grenade);
+  }
+  if(data.type==='chat'){
+    notify(`💬 ${data.name}: ${data.msg}`,4000);
+  }
+}
+
+function broadcastPlayerState(){
+  if(!gs.connections.length)return;
+  const p=gs.player;
+  const state={type:'playerState',id:gs.peer?.id,name:gs.myName,
+    x:p.x,y:p.y,angle:p.angle,hp:p.hp,color:p.color,kills:p.kills};
+  gs.connections.forEach(c=>{try{c.send(state);}catch(e){}});
+}
+
+// Cleanup stale remote players
+function cleanMultiPlayers(){
+  const now=Date.now();
+  Object.keys(gs.multiPlayers).forEach(id=>{
+    if(now-gs.multiPlayers[id].lastUpdate>5000) delete gs.multiPlayers[id];
+  });
+}
+
+// ============================================================
+// GAME LOOP
+// ============================================================
+let lastTime=0;
+function gameLoop(ts){
+  if(!gs.running){requestAnimationFrame(gameLoop);return;}
+  const dt=Math.min(ts-lastTime,50);lastTime=ts;
+  gs.frameCount++;
+
+  updatePlayer(dt);
+  updateNPCs(dt);
+  updateBullets();
+  updateGrenades(dt);
+  updateExplosions(dt);
+  updateParticles(dt);
+  updateCamera();
+  updateHUD();
+
+  if(gs.frameCount%3===0) broadcastPlayerState();
+  if(gs.frameCount%180===0) cleanMultiPlayers();
+
+  // Respawn pickups
+  if(gs.frameCount%600===0){
+    gs.pickups.filter(p=>!p.alive).slice(0,3).forEach(p=>{
+      p.alive=true;
+      p.x=100+Math.random()*(WORLD_W-200);
+      p.y=100+Math.random()*(WORLD_H-600);
+    });
+  }
+
+  // --- RENDER ---
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  const cx=gs.camera.x,cy=gs.camera.y;
+
+  drawWorld();
+  drawSeaDetails(cx,cy);
+  drawPickups(cx,cy);
+  drawGrenades(cx,cy);
+  drawBullets(cx,cy);
+  drawParticles(cx,cy);
+
+  // Draw NPCs
+  gs.npcs.forEach(n=>drawEntity(n,cx,cy));
+
+  // Draw remote players
+  Object.values(gs.multiPlayers).forEach(mp=>{
+    ctx.save();
+    ctx.translate(mp.x-cx,mp.y-cy);
+    ctx.rotate(mp.angle||0);
+    ctx.fillStyle=mp.color||'#4488ff';
+    ctx.beginPath();ctx.ellipse(0,0,11,10,0,0,Math.PI*2);ctx.fill();
+    ctx.restore();
+    ctx.fillStyle='#4488ff';ctx.font='bold 10px Orbitron';ctx.textAlign='center';
+    ctx.fillText(mp.name||'Player',mp.x-cx,mp.y-cy-18);
+  });
+
+  // Draw local player
+  drawPlayer(gs.player,cx,cy,true);
+
+  // Overlay: distance indicators for active mission
+  if(gs.activeMission&&!gs.activeMission.done){
+    const m=gs.activeMission;
+    const dx=m.markerX-gs.player.x,dy=m.markerY-gs.player.y;
+    const dist=Math.sqrt(dx*dx+dy*dy);
+    if(dist>300){
+      const ang=Math.atan2(dy,dx);
+      const ix=canvas.width/2+Math.cos(ang)*Math.min(dist*0.3,canvas.width/2-50);
+      const iy=canvas.height/2+Math.sin(ang)*Math.min(dist*0.3,canvas.height/2-50);
+      ctx.fillStyle='rgba(255,0,200,0.8)';
+      ctx.font='bold 14px Orbitron';ctx.textAlign='center';
+      ctx.fillText(`🎯 ${Math.floor(dist)}m`,ix,iy);
+    }
+  }
+
+  // Sea horizon effect
+  if(gs.player.y>WORLD_H-30*TILE){
+    const alpha=Math.min(1,(gs.player.y-(WORLD_H-30*TILE))/(10*TILE));
+    ctx.fillStyle=`rgba(20,100,160,${alpha*0.3})`;
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+    // Horizon text
+    ctx.fillStyle=`rgba(255,255,255,${alpha*0.5})`;
+    ctx.font=`bold ${Math.floor(16+alpha*8)}px Orbitron`;ctx.textAlign='center';
+    ctx.fillText('~ DIGRI WATERFRONT ~',canvas.width/2,canvas.height/2);
+  }
+
+  drawMinimap();
+  requestAnimationFrame(gameLoop);
+}
+
+// ============================================================
+// LOADING SEQUENCE
+// ============================================================
+(()=>{
+  const fill=document.getElementById('loadFill');
+  const text=document.getElementById('loadText');
+  const steps=[
+    [10,'Generating Digri city...'],
+    [25,'Placing streets & buildings...'],
+    [40,'Spawning NPCs...'],
+    [55,'Opening shops (Hafiz, Ujwa, HGN)...'],
+    [70,'Loading weapons & missions...'],
+    [85,'Setting up sea & beach...'],
+    [95,'Preparing audio engine...'],
+    [100,'Welcome to GTA_DIGRI!'],
+  ];
+  let i=0;
+  const iv=setInterval(()=>{
+    if(i>=steps.length){
+      clearInterval(iv);
+      setTimeout(()=>{
+        document.getElementById('loadingScreen').style.display='none';
+        document.getElementById('mainMenu').style.display='flex';
+      },600);
+      return;
+    }
+    fill.style.width=steps[i][0]+'%';
+    text.textContent=steps[i][1];
+    i++;
+  },350);
+})();
+</script>
+</body>
+</html>
